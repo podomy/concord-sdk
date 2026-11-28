@@ -16,7 +16,9 @@ import (
 )
 
 var (
-	// ErrEmptyImage is returned when a workload specification has no container image.
+	// ErrEmptyImage is obsolete: image labels are optional since
+	// workloads run as host processes from staged files. Kept exported
+	// so existing callers still compile; Build no longer returns it.
 	ErrEmptyImage = errors.New("workload image cannot be empty")
 
 	// ErrInvalidPortMapping is returned when one port is configured without the other.
@@ -53,15 +55,17 @@ func NewWorkload() *Builder {
 	}
 }
 
-// Image sets the OCI container image reference (e.g. "docker.io/library/nginx:alpine").
+// Image sets an opaque version label (e.g. "app:v2"). It is never
+// fetched: workloads run as host processes from staged files, and an
+// empty image is valid.
 func (b *Builder) Image(image string) *Builder {
 	b.workload.Image = strings.TrimSpace(image)
 
 	return b
 }
 
-// Command sets the entrypoint and argument list override for the container process.
-// Empty keeps the image default: entrypoint plus cmd resolve at start time.
+// Command sets the argument list for the workload process. Empty runs
+// the staged binary bare.
 func (b *Builder) Command(cmd ...string) *Builder {
 	b.workload.Command = slices.Clone(cmd)
 
@@ -88,7 +92,9 @@ func (b *Builder) Envs(env map[string]string) *Builder {
 	return b
 }
 
-// Port configures port forwarding between host and container.
+// Port configures the host port the workload binds. ContainerPort is
+// accepted for API compatibility but ignored: host processes share host
+// networking, so no mapping takes place.
 func (b *Builder) Port(hostPort, containerPort uint16) *Builder {
 	b.workload.HostPort = hostPort
 	b.workload.ContainerPort = containerPort
@@ -117,14 +123,14 @@ func (b *Builder) CPUShares(shares uint64) *Builder {
 	return b
 }
 
-// Restart sets the container restart policy.
+// Restart sets the workload restart policy.
 func (b *Builder) Restart(policy RestartPolicy) *Builder {
 	b.workload.Restart = policy
 
 	return b
 }
 
-// HealthCheck sets the HTTP path and action for container health monitoring.
+// HealthCheck sets the HTTP path and action for workload health monitoring.
 func (b *Builder) HealthCheck(path string, action HealthAction) *Builder {
 	b.workload.HealthPath = path
 	b.workload.HealthAction = action
@@ -158,11 +164,11 @@ func (b *Builder) QoS(qos QoS) *Builder {
 	return b
 }
 
-// File stages a registry artifact into the container: the digest must
+// File stages a registry artifact for the workload: the digest must
 // already be pushed (see fileart.Client.Push); the spec carries only
 // the pointer. Mode 0 means 0600.
-func (b *Builder) File(containerPath, digest string, mode uint32) *Builder {
-	b.workload.Files = append(b.workload.Files, FileRef{Path: containerPath, Digest: digest, Mode: mode})
+func (b *Builder) File(stagePath, digest string, mode uint32) *Builder {
+	b.workload.Files = append(b.workload.Files, FileRef{Path: stagePath, Digest: digest, Mode: mode})
 
 	return b
 }
@@ -211,13 +217,10 @@ func (b *Builder) Validate() error {
 	return nil
 }
 
-// validateBuilderPlacement checks image, ports, memory, restart, and
-// QoS so Build fails before server 400.
+// validateBuilderPlacement checks ports, memory, restart, and QoS so
+// Build fails before server 400. The image is an opaque label and may
+// be empty: nothing fetches it.
 func validateBuilderPlacement(w Workload) error {
-	if w.Image == "" {
-		return ErrEmptyImage //nolint:wrapcheck // sentinel error
-	}
-
 	if (w.HostPort > 0 && w.ContainerPort == 0) ||
 		(w.ContainerPort > 0 && w.HostPort == 0) {
 		return ErrInvalidPortMapping //nolint:wrapcheck // sentinel error

@@ -142,7 +142,7 @@ func TestPushSkipsExisting(t *testing.T) {
 }
 
 // Bytes that do not hash to the requested digest fail the pull, leave
-// no file behind, and never reach a container.
+// no file behind, and never reach a staged workload.
 func TestPullRejectsTampered(t *testing.T) {
 	t.Parallel()
 

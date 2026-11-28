@@ -120,14 +120,6 @@ func TestBuilder_ValidationErrors(t *testing.T) {
 		expectedErr error
 	}{
 		{
-			name: "empty image",
-			build: func() error {
-				_, err := sdk.NewWorkload().Image("   ").Build()
-				return err //nolint:wrapcheck // testing raw sentinel error
-			},
-			expectedErr: sdk.ErrEmptyImage,
-		},
-		{
 			name: "host port without container port",
 			build: func() error {
 				_, err := sdk.NewWorkload().
@@ -187,6 +179,18 @@ func TestBuilder_ValidationErrors(t *testing.T) {
 	}
 }
 
+func TestBuilder_EmptyImageAccepted(t *testing.T) {
+	t.Parallel()
+
+	w, err := sdk.NewWorkload().Image("   ").Build()
+	if err != nil {
+		t.Fatalf("empty image rejected: %v", err)
+	}
+	if w.Image != "" {
+		t.Fatalf("image = %q, want empty label", w.Image)
+	}
+}
+
 func TestBuilder_MustBuild(t *testing.T) {
 	t.Parallel()
 
@@ -208,10 +212,10 @@ func TestBuilder_MustBuild(t *testing.T) {
 		t.Parallel()
 		defer func() {
 			if r := recover(); r == nil {
-				t.Fatal("expected MustBuild to panic on empty image, but it didn't")
+				t.Fatal("expected MustBuild to panic on bad port mapping, but it didn't")
 			}
 		}()
 
-		_ = sdk.NewWorkload().Image("").MustBuild()
+		_ = sdk.NewWorkload().Image("").Port(8080, 0).MustBuild()
 	})
 }

@@ -9,25 +9,25 @@ import (
 	"github.com/google/uuid"
 )
 
-// RestartPolicy defines the container restart behavior on process exit.
+// RestartPolicy defines the workload restart behavior on process exit.
 type RestartPolicy string
 
 const (
-	// RestartNever indicates the container should never restart once terminated.
+	// RestartNever indicates the workload should never restart once terminated.
 	RestartNever RestartPolicy = "never"
 
-	// RestartAlways indicates the container should always be restarted upon termination.
+	// RestartAlways indicates the workload should always be restarted upon termination.
 	RestartAlways RestartPolicy = "always"
 
-	// RestartOnFailure indicates the container should be restarted only on non-zero exit codes.
+	// RestartOnFailure indicates the workload should be restarted only on non-zero exit codes.
 	RestartOnFailure RestartPolicy = "on_failure"
 )
 
-// HealthAction defines what action to take when a container fails health checks.
+// HealthAction defines what action to take when a workload fails health checks.
 type HealthAction int
 
 const (
-	// HealthActionRestart restarts the container process upon failed health checks.
+	// HealthActionRestart restarts the workload process upon failed health checks.
 	HealthActionRestart HealthAction = 0
 
 	// HealthActionSignal sends a notification signal when health check fails.
@@ -43,7 +43,7 @@ const (
 	HealthProbeHTTP HealthProbe = "http"
 	// HealthProbeTCP dials the mapped host port and checks the connect.
 	HealthProbeTCP HealthProbe = "tcp"
-	// HealthProbeExec runs a command inside the container and checks for
+	// HealthProbeExec runs a command on the host and checks for
 	// exit code zero.
 	HealthProbeExec HealthProbe = "exec"
 )
@@ -63,13 +63,13 @@ const (
 	QoSGuaranteed QoS = "guaranteed"
 )
 
-// Resources specifies compute limits for a container workload.
+// Resources specifies compute requests for a host workload. Memory is advisory only.
 type Resources struct {
 	CPUShares uint64 `json:"cpu_shares"` // Relative CPU weight (default 1024).
 	MemoryMB  int64  `json:"memory_mb"`  // Maximum memory in MB (0 = unlimited).
 }
 
-// Workload defines the complete specification of a container workload in Concord.
+// Workload defines the complete specification of a host workload in Concord.
 type Workload struct {
 	ID                 uuid.UUID         `json:"id,omitempty"`
 	Image              string            `json:"image"`
@@ -121,7 +121,7 @@ type TrailPoint struct {
 	Lon float64   `json:"lon"`
 }
 
-// LogLine is one captured container output line with its timestamp and
+// LogLine is one captured workload output line with its timestamp and
 // stream ("stdout" or "stderr").
 type LogLine struct {
 	At     time.Time `json:"at"`
@@ -129,7 +129,7 @@ type LogLine struct {
 	Line   string    `json:"line"`
 }
 
-// FileRef points at one file's content in the registry: the container
+// FileRef points at one file's content in the registry: the staged
 // path, the blob digest, and the file mode (0 means 0600).
 type FileRef struct {
 	Path   string `json:"path"`

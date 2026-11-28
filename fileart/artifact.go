@@ -58,7 +58,7 @@ const ManifestMediaType = "application/vnd.oci.image.manifest.v1+json"
 // explicit mode: owner read-write, nothing else.
 const DefaultMode = 0o600
 
-// File is one materialized file: container path, blob digest, mode.
+// File is one materialized file: staged path, blob digest, mode.
 // Mode 0 means DefaultMode.
 type File struct {
 	Path   string

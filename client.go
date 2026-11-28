@@ -82,9 +82,9 @@ type Client interface {
 	// Tail caps the result to the last N lines; zero or negative means all.
 	Logs(ctx context.Context, id uuid.UUID, tail int) ([]LogLine, error)
 
-	// UpdateImage bumps a live workload to a new image keeping its ID,
-	// assignment, and history. The node restarts the container on the
-	// new image; rollback is another bump.
+	// UpdateImage bumps a live workload to a new image label keeping its ID,
+	// assignment, and history. The node restarts the host process on the
+	// new label; rollback is another bump.
 	UpdateImage(ctx context.Context, id uuid.UUID, image string) error
 
 	// SetPosition applies one live position fix: persisted for reboot,
